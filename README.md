@@ -21,6 +21,12 @@ My personal Linux config files for a minimal Wayland setup on CachyOS.
   └── User/
       ├── settings.json  → editor preferences
       └── keybindings.json → custom keybinds (format, word wrap, line copy)
+~/.pi/agent/
+  ├── settings.json      → Pi defaults, packages, and compaction settings
+  ├── keybindings.json   → Pi keyboard shortcuts
+  ├── AGENTS.md          → workflow preferences
+  ├── extensions/        → status bar and flat tool renderers
+  └── themes/            → Everforest dark-hard theme
 ```
 
 # Niri keybindings
