@@ -1,0 +1,18 @@
+{
+  "lastChangelogVersion": "0.82.1",
+  "theme": "everforest-dark-hard",
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-5.6-luna",
+  "defaultThinkingLevel": "high",
+  "packages": [
+    "npm:pi-web-access",
+    "npm:@tintinweb/pi-subagents",
+    "npm:@dietrichgebert/ponytail",
+    "npm:@llblab/pi-codex-usage"
+  ],
+  "compaction": {
+    "enabled": true,
+    "reserveTokens": 100000
+  },
+  "hideThinkingBlock": false
+}
