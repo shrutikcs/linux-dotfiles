@@ -26,8 +26,17 @@ My personal Linux config files for a minimal Wayland setup on CachyOS.
   ├── keybindings.json   → Pi keyboard shortcuts
   ├── AGENTS.md          → workflow preferences
   ├── extensions/        → status bar and flat tool renderers
-  └── themes/            → Everforest dark-hard theme
+  ├── npm/package.json    → installed Pi extension packages
+  └── themes/             → Everforest dark-hard theme
 ```
+
+### Installed Pi extensions
+
+- `pi-web-access` — web access tools
+- `@tintinweb/pi-subagents` — subagent support
+- `@dietrichgebert/ponytail` — minimal coding workflow
+- `@llblab/pi-codex-usage` — Codex quota display
+- Local extensions: `status-bar.ts` and `flat-read.ts`
 
 # Niri keybindings
  
