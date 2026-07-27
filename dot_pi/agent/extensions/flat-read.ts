@@ -8,36 +8,48 @@ import {
   createReadToolDefinition,
   createWriteToolDefinition,
 } from "@earendil-works/pi-coding-agent";
-import { Text, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 
 const flatTools = ["read", "bash", "write", "grep", "find", "ls"] as const;
 
-class SingleLine implements Component {
-  private value = "";
-  setText(value: string) { this.value = value; }
-  render(width: number) { return [truncateToWidth(this.value, width, "…")]; }
+class TreeLines implements Component {
+  private lines: string[] = [];
+  setLines(lines: string[]) { this.lines = lines; }
+  render(width: number) {
+    const continuation = width > 2 ? "│ " : "";
+    return this.lines.flatMap((line) => {
+      const wrapped = wrapTextWithAnsi(line, Math.max(1, width - visibleWidth(continuation)));
+      return wrapped.map((part, index) => index === 0 ? part : continuation + part);
+    });
+  }
 }
 
 type FlatName = (typeof flatTools)[number];
 
-function summary(name: FlatName, args: any): string {
+function summary(name: FlatName, rawArgs: any): string {
+  const args = typeof rawArgs === "string"
+    ? (() => { try { return JSON.parse(rawArgs); } catch { return {}; } })()
+    : rawArgs?.args ?? rawArgs?.arguments ?? rawArgs ?? {};
+  const pattern = args.pattern ?? args.query ?? args.search ?? args.regex ?? args.glob ?? "";
+  const path = args.path ?? args.file_path ?? args.file ?? args.filePath ?? args.directory ?? args.dir ?? ".";
   const value = name === "bash"
-    ? args.command
+    ? args.command ?? args.cmd ?? args.command_line ?? args.commandLine ?? args.script ?? ""
     : name === "grep"
-      ? `${args.pattern} ${args.path || "."}`
+      ? `${pattern} ${path}`
       : name === "find"
-        ? `${args.pattern || "*"} ${args.path || "."}`
-        : `${args.path || "."}`;
+        ? `${pattern || "*"} ${path}`
+        : path;
+  const text = String(value || ".");
   const home = process.env.HOME;
-  return `${name} ${home ? value.split(home).join("~") : value}`;
+  return `${name} ${(home ? text.split(home).join("~") : text).replace(/\s+/g, " ").trim()}`;
 }
 
 function colorFor(name: FlatName): string {
   return { read: "mdLink", bash: "bashMode", write: "mdCode", grep: "thinkingHigh", find: "mdHeading", ls: "toolTitle" }[name];
 }
 
-function gap(label: string): string {
-  return " ".repeat(Math.max(2, 42 - visibleWidth(label)));
+function gap(_label: string): string {
+  return " · ";
 }
 
 function colorCommand(command: string, theme: any): string {
@@ -52,6 +64,8 @@ function colorCommand(command: string, theme: any): string {
 }
 
 export default function (pi: ExtensionAPI) {
+  let chatToolCount = 0;
+  pi.on("agent_start", () => { chatToolCount = 0; });
   const cwd = process.cwd();
   const builtins = {
     read: createReadToolDefinition(cwd),
@@ -70,31 +84,36 @@ export default function (pi: ExtensionAPI) {
       renderCall(args, theme, context) {
         const state = context.state as any;
         state.startedAt ??= Date.now();
-        const text = (context.lastComponent as SingleLine | undefined) ?? new SingleLine();
-        const label = summary(name, args);
-        const command = label.slice(name.length + 1);
-        text.setText(`${theme.fg("muted", "│")} ${theme.fg(colorFor(name), "•")} ${theme.fg(colorFor(name), name)} ${colorCommand(command, theme)}${gap(label)}${theme.fg("warning", "running")}`);
+        state.first ??= chatToolCount++ === 0;
+        if (!state.finished) {
+          const callArgs = args && typeof args === "object" && Object.keys(args).length ? args : context.args;
+          state.label = summary(name, callArgs);
+          state.command = state.label.slice(name.length + 1);
+        }
+        const text = (context.lastComponent as TreeLines | undefined) ?? new TreeLines();
+        const icon = state.finished ? state.failed ? "×" : "✓" : "•";
+        const status = state.finished ? `${state.duration.toFixed(1)}s` : "running";
+        const statusColor = state.finished ? state.failed ? "error" : "success" : "warning";
+        const row = `${theme.fg("muted", "├─")} ${theme.fg(colorFor(name), icon)} ${theme.fg(colorFor(name), name)} ${colorCommand(state.command, theme)}${gap(state.label)}${theme.fg(statusColor, status)}`;
+        text.setLines([...(state.first ? [theme.fg("accent", "○ Tools")] : []), row]);
+        state.callComponent = text;
         return text;
       },
       renderResult(result, { expanded, isPartial, isError }, theme, context) {
         const state = context.state as any;
-        const failed = isError || (result.details && (result.details as any).error);
-        const duration = state.startedAt ? ` · ${((Date.now() - state.startedAt) / 1000).toFixed(1)}s` : "";
-        const prefix = theme.fg("muted", "│");
-        const icon = isPartial ? "…" : failed ? "×" : "✓";
-        const label = `${icon} ${name}`;
-        const status = failed ? "failed" : isPartial ? "working" : `passed${duration}`;
+        if (!isPartial && !state.finished) {
+          state.finished = true;
+          state.failed = isError || Boolean((result.details as any)?.error);
+          state.duration = state.startedAt ? (Date.now() - state.startedAt) / 1000 : 0;
+          context.invalidate();
+        }
+        if (!expanded) return new TreeLines();
         const output = result.content
           ?.map((part: any) => part.type === "text" ? part.text : `[${part.type}]`)
           .join("\n") || "";
-        const header = `${prefix} ${theme.fg(colorFor(name), label)}${gap(label)}${theme.fg(failed ? "error" : "success", status)}`;
-        if (!expanded) {
-          const text = new SingleLine();
-          text.setText(header);
-          return text;
-        }
-        const indented = output ? output.split("\n").map((line: string) => `${prefix} ${line}`).join("\n") : "";
-        return new Text(`${header}${indented ? `\n${theme.fg("toolOutput", indented)}` : ""}`, 0, 0);
+        const text = new TreeLines();
+        text.setLines(output ? output.split("\n").map((line: string) => `${theme.fg("muted", "│ ")} ${theme.fg("toolOutput", line)}`) : []);
+        return text;
       },
     });
   }
