@@ -1,6 +1,8 @@
 // ────────────── Startup Applications ──────────────
 // https://github.com/YaLTeR/niri/wiki/Configuration:-Miscellaneous#spawn-sh-at-startup
 
-    spawn-sh-at-startup "qs -c noctalia-shell"
+    spawn-sh-at-startup "noctalia --daemon"
 
 spawn-at-startup "/usr/lib/polkit-kde-authentication-agent-1"
+
+spawn-at-startup "kanshi"

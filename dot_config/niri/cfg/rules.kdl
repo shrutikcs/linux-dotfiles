@@ -1,6 +1,14 @@
     window-rule {
-        geometry-corner-radius 8 // Set every window radius to 20
+        geometry-corner-radius 20 // Rounded window corners
         clip-to-geometry true
+    }
+
+    window-rule {
+        match app-id="^com\\.mitchellh\\.ghostty$"
+
+        background-effect {
+            blur true
+        }
     }
 
      // if you use steam you will probably like these

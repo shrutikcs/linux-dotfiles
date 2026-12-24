@@ -12,10 +12,11 @@
 
     cursor {
         xcursor-theme "MacTahoe-light"
-        xcursor-size 32
+        xcursor-size 40
     }
 
     debug {
+        render-drm-device "/dev/dri/by-path/pci-0000:01:00.0-render" // niri-select-gpu
         // Allows notification actions and window activation from Noctalia.
         honor-xdg-activation-with-invalid-serial
     }

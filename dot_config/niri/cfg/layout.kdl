@@ -11,12 +11,12 @@
         }
 
         focus-ring {
-        on
-        width 2
-        active-color "#a58ee1cb"
-        inactive-color "#505050"
-        urgent-color "#9b0000"
-    }
+            on
+            width 2
+            active-color "#bac9cf"
+            inactive-color "#434849"
+            urgent-color "#9b0000"
+        }
 
 
         struts {}
